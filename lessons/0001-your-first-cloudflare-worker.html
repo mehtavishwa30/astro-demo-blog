@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lesson 1 — Your First Cloudflare Worker</title>
+  <style>
+    :root {
+      --orange: #f6821f;
+      --dark: #1a1a2e;
+      --text: #2d2d2d;
+      --muted: #6b7280;
+      --bg: #f9f9f7;
+      --card: #ffffff;
+      --border: #e5e7eb;
+      --code-bg: #1e1e2e;
+      --code-text: #cdd6f4;
+      --success: #16a34a;
+      --fail: #dc2626;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .lesson-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 2rem;
+    }
+    .lesson-meta .badge {
+      background: var(--orange);
+      color: white;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+    }
+    .lesson-meta .series {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 0.5rem;
+      color: var(--dark);
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 1rem;
+      margin-bottom: 2.5rem;
+    }
+
+    /* Mission callout */
+    .mission {
+      background: #fff7ed;
+      border-left: 4px solid var(--orange);
+      border-radius: 0 8px 8px 0;
+      padding: 1rem 1.25rem;
+      margin-bottom: 2.5rem;
+      font-size: 0.95rem;
+    }
+    .mission strong { color: var(--orange); }
+
+    /* Section headers */
+    h2 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--dark);
+      margin: 2.5rem 0 1rem;
+      padding-bottom: 0.4rem;
+      border-bottom: 2px solid var(--border);
+    }
+
+    h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--dark);
+      margin: 1.5rem 0 0.5rem;
+    }
+
+    p { margin-bottom: 1rem; }
+
+    a { color: var(--orange); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Code blocks */
+    pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      border-radius: 8px;
+      padding: 1.25rem;
+      overflow-x: auto;
+      font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
+      font-size: 0.875rem;
+      line-height: 1.6;
+      margin: 1rem 0;
+    }
+
+    code {
+      background: #f0f0f0;
+      color: #c0392b;
+      border-radius: 4px;
+      padding: 0.15em 0.4em;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.875em;
+    }
+
+    pre code {
+      background: none;
+      color: inherit;
+      padding: 0;
+      font-size: inherit;
+    }
+
+    /* Step indicators */
+    .steps { counter-reset: step; }
+    .step {
+      counter-increment: step;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1rem;
+      position: relative;
+    }
+    .step::before {
+      content: counter(step);
+      position: absolute;
+      top: -0.85rem;
+      left: 1.25rem;
+      background: var(--orange);
+      color: white;
+      font-size: 0.75rem;
+      font-weight: 800;
+      width: 1.6rem;
+      height: 1.6rem;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .step-title {
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+
+    /* Concept cards */
+    .concept {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1rem;
+    }
+    .concept-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+
+    /* Diagram */
+    .diagram {
+      background: var(--code-bg);
+      color: #a6e3a1;
+      font-family: monospace;
+      font-size: 0.85rem;
+      border-radius: 10px;
+      padding: 1.5rem;
+      text-align: center;
+      line-height: 2;
+      margin: 1rem 0;
+    }
+
+    /* Quiz */
+    .quiz {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-top: 2.5rem;
+    }
+    .quiz h2 {
+      border: none;
+      margin-top: 0;
+      padding: 0;
+      margin-bottom: 0.25rem;
+    }
+    .quiz-subtitle {
+      color: var(--muted);
+      font-size: 0.875rem;
+      margin-bottom: 1.5rem;
+    }
+    .question { margin-bottom: 1.5rem; }
+    .question p { font-weight: 600; margin-bottom: 0.75rem; }
+    .options { display: flex; flex-direction: column; gap: 0.5rem; }
+    .option {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: 0.75rem 1rem;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      font-size: 0.95rem;
+    }
+    .option:hover { border-color: var(--orange); background: #fff7ed; }
+    .option input { margin-top: 3px; flex-shrink: 0; }
+    .option.correct { border-color: var(--success); background: #f0fdf4; }
+    .option.wrong { border-color: var(--fail); background: #fef2f2; }
+
+    .feedback {
+      display: none;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      margin-top: 0.75rem;
+    }
+    .feedback.show { display: block; }
+    .feedback.correct { background: #f0fdf4; color: var(--success); border: 1px solid #bbf7d0; }
+    .feedback.wrong { background: #fef2f2; color: var(--fail); border: 1px solid #fecaca; }
+
+    .submit-btn {
+      display: inline-block;
+      background: var(--orange);
+      color: white;
+      font-weight: 700;
+      font-size: 0.95rem;
+      padding: 0.65rem 1.5rem;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 1rem;
+      transition: opacity 0.15s;
+    }
+    .submit-btn:hover { opacity: 0.88; }
+    .submit-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    #quiz-result {
+      display: none;
+      margin-top: 1.5rem;
+      padding: 1rem 1.25rem;
+      border-radius: 10px;
+      font-weight: 600;
+      text-align: center;
+      font-size: 1.05rem;
+    }
+    #quiz-result.show { display: block; }
+    #quiz-result.pass { background: #f0fdf4; color: var(--success); border: 1px solid #bbf7d0; }
+    #quiz-result.fail { background: #fef2f2; color: var(--fail); border: 1px solid #fecaca; }
+
+    /* Ask teacher */
+    .ask-teacher {
+      margin-top: 2.5rem;
+      padding: 1rem 1.25rem;
+      background: #f0f4ff;
+      border: 1px solid #c7d7fd;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      color: #3730a3;
+    }
+    .ask-teacher strong { display: block; margin-bottom: 0.25rem; }
+
+    /* Citation */
+    .cite {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .cite a { color: var(--muted); text-decoration: underline; }
+
+    footer {
+      margin-top: 3rem;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="lesson-meta">
+    <span class="badge">Lesson 1 of 6</span>
+    <span class="series">Building a Real-Time Chat App with Cloudflare</span>
+  </div>
+
+  <h1>Your First Cloudflare Worker</h1>
+  <p class="subtitle">Understand the execution model, write a basic fetch handler, and run it locally.</p>
+
+  <div class="mission">
+    <strong>Mission connection:</strong> Every part of your chat app — including Durable Objects — runs inside Cloudflare Workers. This is the foundation everything else builds on.
+  </div>
+
+  <!-- What is a Worker? -->
+  <h2>What Is a Cloudflare Worker?</h2>
+
+  <p>A Cloudflare Worker is a small JavaScript function that runs on Cloudflare's global network — in over 300 cities worldwide. Instead of running on a single server, your code runs at the <strong>edge</strong>, close to wherever your user is.</p>
+
+  <div class="concept">
+    <div class="concept-label">Key idea</div>
+    Workers are <strong>event-driven</strong>. They don't sit idle waiting — they spin up instantly when a request arrives, handle it, then go away. No servers to manage, no scaling to configure.
+  </div>
+
+  <div class="diagram">
+    User (London) → Cloudflare Edge (London) → Your Worker<br/>
+    User (Tokyo)  → Cloudflare Edge (Tokyo)  → Your Worker<br/>
+    User (NYC)    → Cloudflare Edge (NYC)     → Your Worker
+  </div>
+
+  <p>Each Worker is essentially a <strong>fetch handler</strong> — a function that receives an HTTP request and returns a response. <span class="cite">(<a href="https://developers.cloudflare.com/workers/get-started/guide/" target="_blank">Workers Get Started Guide</a>)</span></p>
+
+  <pre><code>export default {
+  async fetch(request, env, ctx) {
+    return new Response("Hello from the edge!");
+  }
+};</code></pre>
+
+  <p>That's a complete, deployable Worker. Three parameters, one return value:</p>
+
+  <div class="concept">
+    <div class="concept-label">fetch parameters</div>
+    <ul style="padding-left: 1.25rem; margin-top: 0.5rem;">
+      <li><code>request</code> — the incoming HTTP request (URL, method, headers, body)</li>
+      <li><code>env</code> — your bindings (databases, secrets, Durable Objects — more on these later)</li>
+      <li><code>ctx</code> — execution context (for background tasks after the response is sent)</li>
+    </ul>
+  </div>
+
+  <!-- Why this matters for chat -->
+  <h2>Why This Matters for Your Chat App</h2>
+
+  <p>Your chat app will have two parts working together:</p>
+
+  <div class="diagram">
+    Browser ──HTTP──▶ Worker (router)<br/>
+                         │<br/>
+                         ▼<br/>
+              Durable Object (chat room)<br/>
+                    │           │<br/>
+              WebSocket      SQLite<br/>
+           (live messages)  (history)
+  </div>
+
+  <p>The Worker is the front door — it receives every request and decides which chat room (Durable Object) to route it to. Before you can understand Durable Objects, you need to be comfortable with Workers. That's what this lesson is for.</p>
+
+  <!-- Hands-on -->
+  <h2>Hands-On: Create Your First Worker</h2>
+  <p>Follow these steps to create, run, and inspect a real Worker locally.</p>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-title">Install Node.js (if needed)</div>
+      <p>You need Node.js 18+. Check your version:</p>
+      <pre><code>node --version</code></pre>
+      <p>If it's below 18 or missing, download it from <a href="https://nodejs.org" target="_blank">nodejs.org</a>.</p>
+    </div>
+
+    <div class="step">
+      <div class="step-title">Create a new Worker project</div>
+      <p>Run C3 (the Cloudflare CLI scaffolder) to generate a new project:</p>
+      <pre><code>npm create cloudflare@latest -- my-chat-worker</code></pre>
+      <p>When prompted, select:</p>
+      <ul style="padding-left: 1.25rem;">
+        <li><strong>Template:</strong> Hello World example</li>
+        <li><strong>Language:</strong> TypeScript</li>
+        <li><strong>Deploy now?</strong> No (we'll deploy later)</li>
+      </ul>
+    </div>
+
+    <div class="step">
+      <div class="step-title">Open the project</div>
+      <pre><code>cd my-chat-worker</code></pre>
+      <p>Open <code>src/index.ts</code> in your editor. You'll see the basic fetch handler.</p>
+    </div>
+
+    <div class="step">
+      <div class="step-title">Start the local dev server</div>
+      <pre><code>npx wrangler dev</code></pre>
+      <p>This starts a local server at <code>http://localhost:8787</code>. Open that URL in your browser — you should see "Hello World!"</p>
+    </div>
+
+    <div class="step">
+      <div class="step-title">Modify the Worker</div>
+      <p>Replace the contents of <code>src/index.ts</code> with:</p>
+      <pre><code>export default {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise&lt;Response&gt; {
+    const url = new URL(request.url);
+    const name = url.searchParams.get("name") ?? "World";
+
+    return new Response(`Hello, ${name}! Welcome to the chat app.`, {
+      headers: { "Content-Type": "text/plain" },
+    });
+  },
+};</code></pre>
+      <p>Without restarting, visit <code>http://localhost:8787?name=Alice</code>. The Worker hot-reloads automatically.</p>
+    </div>
+  </div>
+
+  <p>You've just written and run a Cloudflare Worker. In future lessons, this Worker will grow into the router that connects users to chat rooms. <span class="cite">(<a href="https://developers.cloudflare.com/workers/get-started/guide/" target="_blank">Workers Get Started Guide</a>)</span></p>
+
+  <!-- Key files -->
+  <h2>Key Files in Your Project</h2>
+
+  <div class="concept">
+    <div class="concept-label">wrangler.jsonc</div>
+    The configuration file for your Worker. Defines its name, which routes it handles, and — soon — its Durable Object bindings.
+  </div>
+
+  <div class="concept">
+    <div class="concept-label">src/index.ts</div>
+    Your Worker's code. The default export must have a <code>fetch</code> method. TypeScript gives you autocompletion for the Workers runtime APIs.
+  </div>
+
+  <div class="concept">
+    <div class="concept-label">npx wrangler dev</div>
+    Runs your Worker locally. Changes hot-reload. No Cloudflare account needed for local dev.
+  </div>
+
+  <div class="concept">
+    <div class="concept-label">npx wrangler deploy</div>
+    Publishes your Worker globally to Cloudflare's network (requires a free Cloudflare account).
+  </div>
+
+  <!-- Quiz -->
+  <div class="quiz">
+    <h2>Check Your Understanding</h2>
+    <p class="quiz-subtitle">Three quick questions — get instant feedback on each.</p>
+
+    <div class="question" id="q1">
+      <p>1. What does a Cloudflare Worker's <code>fetch</code> handler receive and return?</p>
+      <div class="options">
+        <label class="option">
+          <input type="radio" name="q1" value="a" />
+          It receives a TCP socket and returns raw bytes
+        </label>
+        <label class="option">
+          <input type="radio" name="q1" value="b" />
+          It receives an HTTP Request and returns a Response
+        </label>
+        <label class="option">
+          <input type="radio" name="q1" value="c" />
+          It receives a database connection and returns JSON
+        </label>
+      </div>
+      <div class="feedback" id="q1-feedback"></div>
+    </div>
+
+    <div class="question" id="q2">
+      <p>2. In the fetch handler, where would you find a Durable Object or secret that your Worker needs?</p>
+      <div class="options">
+        <label class="option">
+          <input type="radio" name="q2" value="a" />
+          In the <code>request</code> parameter
+        </label>
+        <label class="option">
+          <input type="radio" name="q2" value="b" />
+          In the <code>ctx</code> parameter
+        </label>
+        <label class="option">
+          <input type="radio" name="q2" value="c" />
+          In the <code>env</code> parameter
+        </label>
+      </div>
+      <div class="feedback" id="q2-feedback"></div>
+    </div>
+
+    <div class="question" id="q3">
+      <p>3. Your chat app will use Workers for:</p>
+      <div class="options">
+        <label class="option">
+          <input type="radio" name="q3" value="a" />
+          Storing chat messages in a database
+        </label>
+        <label class="option">
+          <input type="radio" name="q3" value="b" />
+          Receiving requests and routing them to the right chat room (Durable Object)
+        </label>
+        <label class="option">
+          <input type="radio" name="q3" value="c" />
+          Holding open WebSocket connections for each user
+        </label>
+      </div>
+      <div class="feedback" id="q3-feedback"></div>
+    </div>
+
+    <button class="submit-btn" id="submit-btn" onclick="checkQuiz()">Check Answers</button>
+    <div id="quiz-result"></div>
+  </div>
+
+  <!-- Ask the teacher -->
+  <div class="ask-teacher">
+    <strong>Ask your teacher anything</strong>
+    If anything in this lesson is unclear — the execution model, the fetch handler, how wrangler works — ask Claude Code directly. Type your question and it'll explain or go deeper.
+  </div>
+
+  <footer>
+    Lesson 1 of 6 · Building a Real-Time Chat App with Cloudflare Durable Objects<br/>
+    Sources: <a href="https://developers.cloudflare.com/workers/get-started/guide/">Cloudflare Workers Docs</a>
+  </footer>
+
+</div>
+
+<script>
+  const answers = { q1: 'b', q2: 'c', q3: 'b' };
+  const explanations = {
+    q1: {
+      correct: "Correct! The fetch handler receives a Request object (with URL, method, headers, body) and must return a Response. This is the Web Fetch API — the same one used in browsers.",
+      wrong: "Not quite. The fetch handler receives a standard HTTP Request object and returns a Response. It's built on the Web Fetch API."
+    },
+    q2: {
+      correct: "Correct! The env parameter holds all your bindings — Durable Objects, KV stores, secrets, R2 buckets. Think of it as your Worker's configured dependencies.",
+      wrong: "Not quite. The env parameter is where Cloudflare injects all your bindings — Durable Objects, secrets, KV stores. request has the HTTP data, ctx has execution lifecycle helpers."
+    },
+    q3: {
+      correct: "Correct! Workers are the front door. They receive HTTP requests and route them to the right Durable Object (chat room). The DO handles the actual WebSocket connections and storage.",
+      wrong: "Not quite. Storage is in Durable Objects (SQLite), and WebSocket connections are managed by Durable Objects too. The Worker's job is to receive the initial request and route it to the right room."
+    }
+  };
+
+  function checkQuiz() {
+    let score = 0;
+    let answered = 0;
+
+    for (const [q, correct] of Object.entries(answers)) {
+      const selected = document.querySelector(`input[name="${q}"]:checked`);
+      const feedback = document.getElementById(`${q}-feedback`);
+      const options = document.querySelectorAll(`input[name="${q}"]`);
+
+      if (!selected) continue;
+      answered++;
+
+      options.forEach(opt => {
+        const label = opt.closest('.option');
+        if (opt.value === correct) label.classList.add('correct');
+        else if (opt.checked) label.classList.add('wrong');
+        opt.disabled = true;
+      });
+
+      if (selected.value === correct) {
+        score++;
+        feedback.textContent = explanations[q].correct;
+        feedback.className = 'feedback show correct';
+      } else {
+        feedback.textContent = explanations[q].wrong;
+        feedback.className = 'feedback show wrong';
+      }
+    }
+
+    if (answered < 3) {
+      alert("Please answer all three questions first.");
+      return;
+    }
+
+    const result = document.getElementById('quiz-result');
+    result.className = 'show ' + (score === 3 ? 'pass' : 'fail');
+    result.textContent = score === 3
+      ? "3/3 — Excellent! You're ready for Lesson 2: What are Durable Objects?"
+      : `${score}/3 — Review the lesson above, then try again. The concepts here underpin everything in Durable Objects.`;
+
+    document.getElementById('submit-btn').disabled = true;
+  }
+</script>
+</body>
+</html>
